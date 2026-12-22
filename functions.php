@@ -145,11 +145,44 @@ add_action( 'after_setup_theme', 'tw3_editor_color_palette' );
 /**
  * TargetCRM widget. Prints only when a client ID is saved.
  */
+function tw3_targetcrm_environments() {
+	return array(
+		'qa'         => array(
+			'label' => 'QA',
+			'url'   => 'https://targetcrmqa.z19.web.core.windows.net/widget.js',
+		),
+		'staging'    => array(
+			'label' => 'Staging',
+			'url'   => 'https://targetcrmstaging.z19.web.core.windows.net/widget.js',
+		),
+		'production' => array(
+			'label' => 'Production',
+			'url'   => 'https://app.constellationdealer.com/widget.js',
+		),
+	);
+}
+
+function tw3_targetcrm_environment_choices() {
+	$choices = array();
+	foreach ( tw3_targetcrm_environments() as $key => $env ) {
+		$choices[ $key ] = $env['label'];
+	}
+	return $choices;
+}
+
+function tw3_sanitize_targetcrm_environment( $value ) {
+	$value = sanitize_key( $value );
+	$envs  = tw3_targetcrm_environments();
+	return isset( $envs[ $value ] ) ? $value : 'production';
+}
+
 function tw3_targetcrm_widget() {
 	$client_id = sanitize_text_field( (string) get_theme_mod( 'targetcrm_client_id', '' ) );
 	if ( '' === $client_id ) {
 		return;
 	}
-	echo '<script src="https://app.constellationdealer.com/widget.js" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>' . "\n";
+	$envs = tw3_targetcrm_environments();
+	$env  = tw3_sanitize_targetcrm_environment( get_theme_mod( 'targetcrm_environment', 'production' ) );
+	echo '<script src="' . esc_url( $envs[ $env ]['url'] ) . '" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>' . "\n";
 }
 add_action( 'wp_head', 'tw3_targetcrm_widget', 20 );
